@@ -1,0 +1,6 @@
+{
+  "name": "Tech Pack Builder",
+  "description": "Guided garment tech pack builder for small streetwear and casualwear brands with automated size grading and PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
