@@ -14,6 +14,7 @@ const GARMENT_CARDS: { label: GarmentOption; promptText: string }[] = [
 interface ConversationPanelProps {
   messages: ChatMessage[];
   isLoading: boolean;
+  loadingLabel?: string;
   error: string | null;
   activeReviewItems: ReviewItem[] | null;
   onSendMessage: (text: string) => void;
@@ -23,6 +24,7 @@ interface ConversationPanelProps {
 export const ConversationPanel: React.FC<ConversationPanelProps> = ({
   messages,
   isLoading,
+  loadingLabel = 'Thinking',
   error,
   activeReviewItems,
   onSendMessage,
@@ -157,7 +159,7 @@ export const ConversationPanel: React.FC<ConversationPanelProps> = ({
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.1s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" />
                   </span>
-                  <span>Thinking</span>
+                  <span>{loadingLabel}</span>
                 </div>
               </div>
             )}

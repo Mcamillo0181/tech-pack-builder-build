@@ -3,7 +3,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type, type Content } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type, type Content } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -372,12 +372,15 @@ async function startServer() {
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           response = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
+            model: 'gemini-3.5-flash-lite',
             contents,
             config: {
               systemInstruction: `${SYSTEM_INSTRUCTIONS_CORE}${getResponseFormatAddendum()}`,
               responseMimeType: 'application/json',
               responseSchema: RESPONSE_SCHEMA,
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.MEDIUM,
+              },
             },
           });
           break;
@@ -385,13 +388,19 @@ async function startServer() {
           lastError = err;
           const errObj = err as { status?: number; message?: string };
           const status = errObj?.status;
-          const isTransient =
-            status === 503 ||
+          const errMsg = typeof errObj?.message === 'string' ? errObj.message : '';
+          const isQuotaError =
             status === 429 ||
-            (typeof errObj?.message === 'string' &&
-              (errObj.message.includes('503') || errObj.message.includes('UNAVAILABLE')));
+            errMsg.includes('429') ||
+            errMsg.includes('RESOURCE_EXHAUSTED') ||
+            errMsg.toLowerCase().includes('quota');
+          const isUnavailable =
+            !isQuotaError &&
+            (status === 503 ||
+              errMsg.includes('503') ||
+              errMsg.includes('UNAVAILABLE'));
 
-          if (isTransient && attempt < maxAttempts) {
+          if (isUnavailable && attempt < maxAttempts) {
             const delayMs = 600 * Math.pow(2, attempt - 1);
             await new Promise((resolve) => setTimeout(resolve, delayMs));
             continue;
@@ -431,7 +440,7 @@ async function startServer() {
       res.json({ data: parsed, rawText });
     } catch (err: unknown) {
       const errorObj = err as { status?: number; message?: string };
-      const status =
+      let status =
         typeof errorObj?.status === 'number' && errorObj.status >= 400
           ? errorObj.status
           : 500;
@@ -443,6 +452,15 @@ async function startServer() {
         }
       } catch {
         // Keep raw string when not JSON-wrapped
+      }
+      const isQuotaError =
+        status === 429 ||
+        message.includes('429') ||
+        message.includes('RESOURCE_EXHAUSTED') ||
+        message.toLowerCase().includes('quota');
+      if (isQuotaError) {
+        status = 429;
+        message = 'Daily request limit reached. Please try again later.';
       }
       console.error('Gemini API error:', err);
       res.status(status).json({ error: message });

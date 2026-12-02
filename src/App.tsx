@@ -43,6 +43,7 @@ export default function App() {
   const [techPack, setTechPack] = useState<TechPack | null>(null);
   const [sketchDataUrl, setSketchDataUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState('Thinking');
   const [error, setError] = useState<string | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
@@ -60,6 +61,7 @@ export default function App() {
     const nextHistory = [...messages, userMessage];
     setMessages(nextHistory);
     setError(null);
+    setLoadingStatus('Thinking');
     setIsLoading(true);
     if (!isTableSync) {
       setActiveReviewItems(null);
@@ -74,7 +76,8 @@ export default function App() {
       const { data, rawText } = await sendTechPackMessage(
         apiMessages,
         overrideTechPack !== undefined ? overrideTechPack : techPack,
-        isTableSync
+        isTableSync,
+        setLoadingStatus
       );
 
       if (data.step) {
@@ -199,6 +202,7 @@ export default function App() {
             <ConversationPanel
               messages={messages}
               isLoading={isLoading}
+              loadingLabel={loadingStatus}
               error={error}
               activeReviewItems={activeReviewItems}
               onSendMessage={(text) => sendMessageToAi(text)}
